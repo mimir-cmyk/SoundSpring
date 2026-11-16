@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${album.title + ' | SoundSpring'}">
+        Album Details
+    </title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar navbar-expand-lg bg-white border-bottom">
+    <div class="container">
+        <a class="navbar-brand fw-bold" th:href="@{/}">
+            SoundSpring
+        </a>
+
+        <div class="navbar-nav me-auto">
+            <a th:href="@{/albums}" class="text-dark">Albums</a>
+            <a th:href="@{/artists}" class="text-dark">Artists</a>
+            <a th:href="@{/concerts}" class="text-dark">Concerts</a>
+            <a th:href="@{/bookings}" class="text-dark">My Bookings</a>
+        </div>
+
+        <a class="btn btn-outline-dark btn-sm"
+           th:href="@{/login}">Login</a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    <a th:href="@{/albums}"
+       class="text-secondary text-decoration-none">
+        &larr; Back to Albums
+    </a>
+
+    <!-- Album information -->
+    <div class="row g-5 mt-2 mb-5">
+
+        <div class="col-md-4">
+            <img th:src="${album.coverImagePath != null
+        ? album.coverImagePath
+        : '/images/default-album.png'}"
+                 alt="Album cover"
+                 class="img-fluid rounded mb-4"
+                 style="max-width: 280px;">
+        </div>
+
+        <div class="col-md-8">
+            <p class="text-uppercase text-secondary small">
+                Album
+            </p>
+
+            <h1 class="display-5 fw-bold"
+                th:text="${album.title}">
+                Album Title
+            </h1>
+
+            <h4 class="text-secondary"
+                th:text="${album.artist.name}">
+                Artist
+            </h4>
+
+            <p class="mt-3">
+                Released:
+                <span th:text="${album.releaseYear}"></span>
+            </p>
+
+            <!-- Genres -->
+            <div class="mb-3">
+                <span th:each="genre : ${album.genres}"
+                      class="badge bg-light text-dark border me-2"
+                      th:text="${genre.name}">
+                    Genre
+                </span>
+            </div>
+
+            <!-- Average Rating -->
+            <div class="mt-4">
+                <h5>Average Rating</h5>
+                <h2 class="fw-bold"
+                    th:text="${#numbers.formatDecimal(averageRating, 1, 1) + ' / 5'}">
+                    0.0 / 5
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tracklist -->
+    <section class="mb-5">
+        <h3 class="fw-bold mb-4">Tracklist</h3>
+
+        <div class="list-group">
+
+            <div th:each="song : ${songs}"
+                 class="list-group-item d-flex justify-content-between align-items-center py-3">
+
+                <div>
+                    <span class="text-secondary me-3"
+                          th:text="${song.trackNumber}">1</span>
+
+                    <span class="fw-medium"
+                          th:text="${song.title}">Song</span>
+                </div>
+
+                <span class="text-secondary small"
+                      th:text="${#numbers.formatInteger(song.durationSeconds / 60, 1) + ':' + #numbers.formatInteger(song.durationSeconds % 60, 2)}">
+                    3:45
+                </span>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Write a review -->
+    <section class="mb-5">
+        <h3 class="fw-bold mb-4">Your Review</h3>
+
+        <!-- Not logged in -->
+        <div th:if="${!loggedIn}" class="card p-4">
+            <p>Log in to review this album.</p>
+            <a th:href="@{/login}" class="btn btn-dark">
+                Log In
+            </a>
+        </div>
+
+        <!-- Already reviewed -->
+        <div th:if="${loggedIn && myReview != null}"
+             class="card p-4">
+            <p>You have already reviewed this album.</p>
+
+            <p th:text="${myReview.rating + ' / 5'}"></p>
+            <p th:text="${myReview.comment}"></p>
+
+            <div class="d-flex gap-2">
+                <a th:href="@{/reviews/{id}/edit(id=${myReview.id})}"
+                   class="btn btn-outline-dark">
+                    Edit Review
+                </a>
+
+                <form th:action="@{/reviews/{id}/delete(id=${myReview.id})}"
+                      method="post">
+                    <button class="btn btn-outline-danger"
+                            type="submit">
+                        Delete Review
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- New review form -->
+        <div th:if="${loggedIn && myReview == null}"
+             class="card p-4">
+
+            <div th:if="${reviewError}"
+                 class="alert alert-danger"
+                 th:text="${reviewError}">
+            </div>
+
+            <div th:if="${reviewSuccess}"
+                 class="alert alert-success"
+                 th:text="${reviewSuccess}">
+            </div>
+
+            <form th:action="@{/reviews/albums/{id}(id=${album.id})}"
+                  th:object="${reviewRequest}"
+                  method="post">
+
+                <div class="mb-3">
+                    <label class="form-label">Rating</label>
+                    <select th:field="*{rating}"
+                            class="form-select" required>
+                        <option value="">Choose rating</option>
+                        <option value="1">1 - Poor</option>
+                        <option value="2">2 - Fair</option>
+                        <option value="3">3 - Good</option>
+                        <option value="4">4 - Very Good</option>
+                        <option value="5">5 - Excellent</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Comment</label>
+                    <textarea th:field="*{comment}"
+                              class="form-control"
+                              rows="4"
+                              maxlength="2000"
+                              required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-dark">
+                    Submit Review
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Reviews -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="fw-bold">User Reviews</h3>
+        </div>
+
+        <div th:if="${reviews.isEmpty()}"
+             class="text-secondary p-4 border rounded bg-white">
+            No reviews yet. Be the first to review this album!
+        </div>
+
+        <div th:each="review : ${reviews.content}"
+             class="card mb-3">
+
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <strong th:text="${review.user.username}">
+                        Username
+                    </strong>
+
+                    <span class="fw-bold"
+                          th:text="${review.rating + ' / 5'}">
+                        5 / 5
+                    </span>
+                </div>
+
+                <p class="mt-3 mb-2"
+                   th:text="${review.comment}">
+                    Review comment
+                </p>
+
+                <small class="text-muted"
+                       th:text="${#temporals.format(review.createdAt, 'dd MMM yyyy')}">
+                    Date
+                </small>
+            </div>
+        </div>
+
+        <!-- Review pagination -->
+        <div th:if="${reviews.totalPages > 1}"
+             class="d-flex justify-content-center gap-3 mt-4">
+
+            <a th:if="${reviews.hasPrevious()}"
+               th:href="@{/albums/{id}(id=${album.id}, page=${reviews.number - 1})}"
+               class="btn btn-outline-dark btn-sm">
+                Previous
+            </a>
+
+            <span th:text="${'Page ' + (reviews.number + 1) + ' of ' + reviews.totalPages}">
+                Page
+            </span>
+
+            <a th:if="${reviews.hasNext()}"
+               th:href="@{/albums/{id}(id=${album.id}, page=${reviews.number + 1})}"
+               class="btn btn-outline-dark btn-sm">
+                Next
+            </a>
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="border-top py-4">
+    <div class="container text-center text-secondary small">
+        SoundSpring — Music Reviews & Concert Booking
+    </div>
+</footer>
+
+</body>
+</html>
