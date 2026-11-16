@@ -64,51 +64,8 @@ Spring Data JPA repositories provide derived query methods, custom `@Query` meth
 
 Business operations that modify data use `@Transactional`.
 
-## Setup Instructions
 
-### Prerequisites
-
-- JDK 21 or later compatible with the project
-- PostgreSQL
-- Maven, or the included Maven wrapper
-
-### 1. Create the database
-
-Execute in PostgreSQL:
-
-```sql
-CREATE DATABASE soundspring;
-```
-
-### 2. Configure environment variables
-
-Set the following variables in your IDE's run configuration or operating system environment:
-
-| Variable | Description |
-|---|---|
-| `DB_USERNAME` | PostgreSQL username (defaults to `postgres`) |
-| `DB_PASSWORD` | PostgreSQL password |
-| `SOUNDSPRING_MAINTAINER_PASSWORD` | Password for the preconfigured maintainer account |
-
-Never commit real passwords to the repository.
-
-### 3. Run the application
-
-On Windows:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-Alternatively, run `SoundspringApplication` from IntelliJ IDEA with the environment variables configured.
-
-The application runs at:
-
-http://localhost:8080
-
-Hibernate creates or updates the required tables according to the configured JPA settings. Sample artists, albums, songs, and fictional concerts are initialized automatically.
-
-### 4. Access the website
+### 3. Access the website
 
 | Page | URL |
 |---|---|
@@ -141,11 +98,6 @@ The application provides these endpoints:
 
 Public GET endpoints do not require authentication. Artist modification endpoints require maintainer credentials.
 
-Example:
-
-```text
-GET http://localhost:8080/api/albums?page=0&size=2&sortBy=title
-```
 
 ## Validation
 
@@ -171,8 +123,3 @@ The application validates JPG and PNG images, stores them in the configured uplo
 
 Spring Data `Pageable`, `PageRequest`, and `Sort` are used for server-side pagination and sorting of album and concert results.
 
-## Notes
-
-Concert events included in the sample dataset are fictional and intended solely for demonstrating reservation functionality.
-
-Ticket reservations do not process actual payments.
