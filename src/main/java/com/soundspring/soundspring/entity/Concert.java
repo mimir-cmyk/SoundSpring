@@ -114,6 +114,27 @@ public class Concert {
     public void setPosterImagePath(String posterImagePath) {
         this.posterImagePath = posterImagePath;
     }
+    public void updateDetails(String title, String venue, String city,
+                              LocalDateTime concertDate, BigDecimal ticketPrice,
+                              Integer totalCapacity, Artist artist) {
+
+        int booked = this.totalCapacity - this.availableTickets;
+
+        if (totalCapacity < booked) {
+            throw new IllegalStateException(
+                    "Capacity cannot be lower than the " + booked
+                            + " tickets already booked");
+        }
+
+        this.title = title;
+        this.venue = venue;
+        this.city = city;
+        this.concertDate = concertDate;
+        this.ticketPrice = ticketPrice;
+        this.totalCapacity = totalCapacity;
+        this.availableTickets = totalCapacity - booked;
+        this.artist = artist;
+    }
 
     public void reserveTickets(int quantity) {
         if (quantity <= 0 || quantity > availableTickets) {

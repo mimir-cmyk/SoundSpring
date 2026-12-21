@@ -18,7 +18,7 @@ SoundSpring is a Java Spring Boot application for exploring music, reviewing alb
 ## Features
 
 - User registration and login
-- Password encryption using BCrypt
+- Password hashing using BCrypt
 - USER and MAINTAINER roles
 - Artist and album browsing
 - Album searching, filtering, pagination, and sorting
@@ -26,7 +26,7 @@ SoundSpring is a Java Spring Boot application for exploring music, reviewing alb
 - Concert browsing and filtering
 - Ticket reservations and cancellations
 - Album cover and concert poster uploads
-- REST API for retrieving music data and managing artists
+- REST API for catalogue CRUD, profiles, reviews and bookings
 
 ## Architecture
 
@@ -65,7 +65,23 @@ Spring Data JPA repositories provide derived query methods, custom `@Query` meth
 Business operations that modify data use `@Transactional`.
 
 
-### 3. Access the website
+## Running the application
+
+1. Install Java 21 and PostgreSQL. Create a database named `soundspring`.
+2. Set the following environment variables before starting the application (PowerShell example):
+
+   ```powershell
+   $env:DB_USERNAME = "postgres"
+   $env:DB_PASSWORD = "your-postgresql-password"
+   $env:SOUNDSPRING_MAINTAINER_PASSWORD = "your-maintainer-password"
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   Use your own passwords. The maintainer password is used only when the account is first created; changing the variable does not reset an existing account. The maintainer username is `maintainer`. Alternatively, set the same environment variables in the IntelliJ run configuration.
+
+3. Open `http://localhost:8080/swagger-ui.html`. Public endpoints can be tested without signing in. Use **Authorize** to enter the credentials of an existing account. Register a USER account using `POST /api/auth/register` or the website. Catalogue writes require the MAINTAINER account.
+
+### Access the website
 
 | Page | URL |
 |---|---|
@@ -82,22 +98,31 @@ The maintenance page is restricted to users with the `MAINTAINER` role.
 
 ## REST API
 
-The application provides these endpoints:
+The application provides these endpoints (JSON request and response bodies):
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Access |
 |---|---|---|
-| GET | `/api/artists` | Retrieve artists |
-| GET | `/api/artists/{id}` | Retrieve an artist by ID |
-| GET | `/api/albums` | Retrieve paginated albums |
-| GET | `/api/albums/{id}` | Retrieve an album |
-| GET | `/api/concerts` | Retrieve paginated concerts |
-| GET | `/api/concerts/{id}` | Retrieve a concert |
-| POST | `/api/artists` | Create an artist |
-| PUT | `/api/artists/{id}` | Update an artist |
-| DELETE | `/api/artists/{id}` | Delete an artist |
+| GET | `/api/artists`, `/api/artists/{id}` | Public |
+| GET | `/api/albums`, `/api/albums/{id}` | Public |
+| GET | `/api/concerts`, `/api/concerts/{id}` | Public |
+| GET | `/api/genres` | Public |
+| POST | `/api/artists`, `/api/albums`, `/api/concerts` | MAINTAINER |
+| PUT, DELETE | `/api/artists/{id}`, `/api/albums/{id}`, `/api/concerts/{id}` | MAINTAINER |
+| POST | `/api/auth/register` | Public |
+| GET, PUT | `/api/profile` | Authenticated |
+| GET | `/api/reviews/albums/{albumId}` | Public |
+| POST | `/api/reviews/albums/{albumId}` | Authenticated |
+| GET, PUT, DELETE | `/api/reviews/{reviewId}` | Owner |
+| GET | `/api/bookings`, `/api/bookings/{bookingId}` | Authenticated / owner |
+| POST | `/api/bookings/concerts/{concertId}` | Authenticated |
+| PUT | `/api/bookings/{bookingId}/cancel` | Owner |
 
-Public GET endpoints do not require authentication. Artist modification endpoints require maintainer credentials.
+The API uses stateless HTTP Basic authentication and does not use sessions or HTML login forms. CSRF protection is disabled for the API and remains enabled for the website. The API returns structured JSON errors, including 400 for invalid data, 401 for missing or invalid credentials, 403 for insufficient permissions, 404 for missing resources and 409 for business conflicts. Successful DELETE operations return 204 without a body.
 
+Swagger UI: `/swagger-ui.html`
+OpenAPI document: `/v3/api-docs`
+
+Use HTTPS when deploying HTTP Basic authentication outside localhost.
 
 ## Validation
 
@@ -122,4 +147,3 @@ The application validates JPG and PNG images, stores them in the configured uplo
 ## Pagination and Sorting
 
 Spring Data `Pageable`, `PageRequest`, and `Sort` are used for server-side pagination and sorting of album and concert results.
-

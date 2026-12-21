@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 
 @Service
 public class UserService {
@@ -29,6 +30,19 @@ public class UserService {
         String username = request.getUsername().trim();
         String email = request.getEmail().trim();
 
+        if (username.contains(":")) {
+            throw new IllegalArgumentException("Username cannot contain a colon");
+        }
+
+        if (username.equalsIgnoreCase("maintainer")
+                || email.equalsIgnoreCase("maintainer@soundspring.local")) {
+            throw new IllegalArgumentException("Username or email is reserved");
+        }
+
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes");
+        }
+
         if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException(
                     "Username already exists");
@@ -47,6 +61,7 @@ public class UserService {
 
         return userRepository.save(user);
     }
+
     @Transactional(readOnly = true)
     public Long getUserIdByUsername(String username) {
         return userRepository.findByUsername(username)

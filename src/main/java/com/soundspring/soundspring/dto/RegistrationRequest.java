@@ -10,10 +10,11 @@ public class RegistrationRequest {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email address")
+    @Size(max = 150)
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must have at least 8 characters")
+    @Size(min = 8, max = 72, message = "Password must contain between 8 and 72 characters")
     private String password;
 
     public String getUsername() {

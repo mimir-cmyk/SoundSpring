@@ -1,6 +1,6 @@
 package com.soundspring.soundspring.config;
 
-import com.soundspring.soundspring.repository.UserRepository;
+import com.soundspring.soundspring.security.JsonSecurityHandler;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,98 +8,88 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 @Configuration
 public class SecurityConfig {
 
+    // UserDetailsService is implemented by security.CustomUserDetailsService
+    // (database-backed). Spring Security picks it up automatically and
+    // verifies passwords with this encoder.
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    @Bean
-    public UserDetailsService userDetailsService(
-            UserRepository userRepository) {
-
-        return username -> {
-
-            var user = userRepository.findByUsername(username)
-                    .orElseThrow(() ->
-                            new UsernameNotFoundException(
-                                    "User not found: " + username));
-
-            return org.springframework.security.core.userdetails.User
-                    .withUsername(user.getUsername())
-                    .password(user.getPasswordHash())
-                    .roles(user.getRole().name())
-                    .build();
-        };
-    }
-
-    // 1. REST API SECURITY
-
+    // 1. REST API + SWAGGER (stateless, HTTP Basic, no CSRF)
     @Bean
     @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(
-            HttpSecurity http) throws Exception {
-
-        BasicAuthenticationEntryPoint entryPoint =
-                new BasicAuthenticationEntryPoint();
-
-        entryPoint.setRealmName("SoundSpring API");
-        entryPoint.afterPropertiesSet();
+            HttpSecurity http,
+            JsonSecurityHandler jsonHandler) throws Exception {
 
         http
-                .securityMatcher("/api/**")
+                .securityMatcher(
+                        "/api/**",
+                        "/v3/api-docs/**",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html")
 
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
+                // Pure REST service: CSRF disabled
                 .csrf(csrf -> csrf.disable())
 
-                // Prevent form-login redirects for API requests
+                // No HTML login form / logout page for the API
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
-                .requestCache(cache ->
-                        cache.requestCache(new NullRequestCache()))
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
 
-                // Return 401 instead of redirecting to /login
-                .exceptionHandling(exceptions ->
-                        exceptions.authenticationEntryPoint(entryPoint))
+                // JSON 401 / 403 instead of redirects or HTML
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(jsonHandler)
+                        .accessDeniedHandler(jsonHandler))
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // Swagger UI and OpenAPI document: public
                         .requestMatchers(
-                                HttpMethod.POST, "/api/artists")
-                        .hasRole("MAINTAINER")
-
-                        .requestMatchers(
-                                HttpMethod.PUT, "/api/artists/*")
-                        .hasRole("MAINTAINER")
-
-                        .requestMatchers(
-                                HttpMethod.DELETE, "/api/artists/*")
-                        .hasRole("MAINTAINER")
-
-                        .requestMatchers("/api/maintenance/**")
-                        .hasRole("MAINTAINER")
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/artists", "/api/artists/**",
-                                "/api/albums", "/api/albums/**",
-                                "/api/concerts", "/api/concerts/**")
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html")
                         .permitAll()
 
+                        // Public registration
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register")
+                        .permitAll()
+
+                        // Public read-only catalogue
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/artists/**",
+                                "/api/albums/**",
+                                "/api/concerts/**",
+                                "/api/genres/**",
+                                "/api/reviews/albums/**")
+                        .permitAll()
+
+                        // Catalogue write operations: MAINTAINER only
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/artists/**", "/api/albums/**", "/api/concerts/**")
+                        .hasRole("MAINTAINER")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/artists/**", "/api/albums/**", "/api/concerts/**")
+                        .hasRole("MAINTAINER")
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/artists/**", "/api/albums/**", "/api/concerts/**")
+                        .hasRole("MAINTAINER")
+
+                        // Any logged-in user
                         .requestMatchers(
+                                "/api/profile/**",
                                 "/api/reviews/**",
                                 "/api/bookings/**")
                         .authenticated()
@@ -107,13 +97,12 @@ public class SecurityConfig {
                         .anyRequest().denyAll()
                 )
 
-                .httpBasic(basic ->
-                        basic.authenticationEntryPoint(entryPoint));
+                .httpBasic(basic -> basic.authenticationEntryPoint(jsonHandler));
 
         return http.build();
     }
 
-    // 2. WEBSITE SECURITY
+    // 2. WEBSITE SECURITY (Thymeleaf pages, form login) - unchanged
     @Bean
     @Order(2)
     public SecurityFilterChain websiteSecurityFilterChain(
@@ -121,51 +110,27 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests(auth -> auth
-
-                        // Login, registration and static resources
                         .requestMatchers(
-                                "/",
-                                "/login",
-                                "/register",
-                                "/error",
-                                "/css/**",
-                                "/js/**",
-                                "/images/**",
-                                "/uploads/**")
+                                "/", "/login", "/register", "/error",
+                                "/css/**", "/js/**", "/images/**", "/uploads/**")
                         .permitAll()
 
-                        // Public music pages (GET only)
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/albums",
-                                "/albums/**",
-                                "/artists",
-                                "/artists/**",
-                                "/concerts",
-                                "/concerts/**")
+                                "/albums", "/albums/**",
+                                "/artists", "/artists/**",
+                                "/concerts", "/concerts/**")
                         .permitAll()
 
-                        // Only maintainers can upload images
-                        .requestMatchers("/maintenance/**")
-                        .hasRole("MAINTAINER")
-
-                        // Users must log in for reviews and bookings
-                        .requestMatchers(
-                                "/reviews/**",
-                                "/bookings/**")
-                        .authenticated()
-
-                        // All other requests require authentication
+                        .requestMatchers("/maintenance/**").hasRole("MAINTAINER")
+                        .requestMatchers("/reviews/**", "/bookings/**").authenticated()
                         .anyRequest().authenticated()
                 )
-
-                // Website uses form-based login
                 .formLogin(form -> form
                         .loginPage("/login")
                         .defaultSuccessUrl("/", false)
                         .permitAll()
                 )
-
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .logoutSuccessUrl("/login?logout")

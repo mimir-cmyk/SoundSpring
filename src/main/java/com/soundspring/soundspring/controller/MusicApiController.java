@@ -2,6 +2,7 @@ package com.soundspring.soundspring.controller;
 
 import com.soundspring.soundspring.service.MusicApiService;
 
+import org.springframework.http.MediaType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping(value = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
 public class MusicApiController {
 
     private final MusicApiService musicApiService;
@@ -80,7 +81,6 @@ public class MusicApiController {
         return musicApiService.getConcert(id);
     }
 
-    // Validate pagination and sorting
     private PageRequest createPageable(
             int page,
             int size,
