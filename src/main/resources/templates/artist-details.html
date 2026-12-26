@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ka" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" th:inline="text">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,7 @@
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
+<div th:replace="~{fragments/language :: selector}"></div>
 
 <nav class="navbar bg-white border-bottom">
     <div class="container">
@@ -21,10 +22,10 @@
         </a>
 
         <div class="d-flex gap-3">
-            <a th:href="@{/albums}" class="text-dark">Albums</a>
-            <a th:href="@{/artists}" class="text-dark">Artists</a>
-            <a th:href="@{/concerts}" class="text-dark">Concerts</a>
-            <a th:href="@{/bookings}" class="text-dark">My Bookings</a>
+            <a th:href="@{/albums}" class="text-dark">[[#{web.albums}]]</a>
+            <a th:href="@{/artists}" class="text-dark">[[#{web.artists}]]</a>
+            <a th:href="@{/concerts}" class="text-dark">[[#{web.concerts}]]</a>
+            <a th:href="@{/bookings}" class="text-dark">[[#{web.my.bookings}]]</a>
         </div>
     </div>
 </nav>
@@ -32,7 +33,7 @@
 <main class="container py-5" style="max-width: 950px;">
 
     <a th:href="@{/artists}" class="text-secondary">
-        &larr; Back to Artists
+        &larr; [[#{web.back.to.artists}]]
     </a>
 
     <!-- Artist information -->
@@ -50,7 +51,7 @@
     <!-- Albums -->
     <section class="mb-5">
 
-        <h3 class="fw-bold mb-4">Albums</h3>
+        <h3 class="fw-bold mb-4">[[#{web.albums}]]</h3>
 
         <div class="row g-3">
 
@@ -67,7 +68,7 @@
 
                         <a th:href="@{/albums/{id}(id=${album.id})}"
                            class="btn btn-outline-dark btn-sm">
-                            View Album
+                            [[#{web.view.album}]]
                         </a>
 
                     </div>
@@ -78,7 +79,7 @@
 
         <p th:if="${albums.isEmpty()}"
            class="text-secondary">
-            No albums available.
+            [[#{web.no.albums.available}]]
         </p>
 
     </section>
@@ -86,7 +87,7 @@
     <!-- Upcoming concerts -->
     <section>
 
-        <h3 class="fw-bold mb-4">Upcoming Concerts</h3>
+        <h3 class="fw-bold mb-4">[[#{web.upcoming.concerts}]]</h3>
 
         <div class="card mb-3"
              th:each="concert : ${concerts}">
@@ -106,7 +107,7 @@
 
                 <a th:href="@{/concerts/{id}(id=${concert.id})}"
                    class="btn btn-outline-dark btn-sm">
-                    View Concert
+                    [[#{web.view.concert}]]
                 </a>
 
             </div>
@@ -114,7 +115,7 @@
 
         <p th:if="${concerts.isEmpty()}"
            class="text-secondary">
-            No upcoming concerts.
+            [[#{web.no.upcoming.concerts}]]
         </p>
 
     </section>

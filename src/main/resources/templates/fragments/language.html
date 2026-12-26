@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<form th:fragment="selector" method="get"
+      class="container py-2 d-flex justify-content-end align-items-center gap-2">
+    <th:block th:each="parameter : ${languageQueryParameters}">
+        <input th:each="value : ${parameter.value}" type="hidden"
+               th:name="${parameter.key}" th:value="${value}">
+    </th:block>
+    <label for="language" th:text="#{web.language}">Language</label>
+    <select id="language" name="lang" class="form-select form-select-sm w-auto"
+            onchange="this.form.submit()">
+        <option value="ka" th:selected="${#locale.language == 'ka'}">ქართული</option>
+        <option value="en" th:selected="${#locale.language == 'en'}">English</option>
+    </select>
+    <button type="submit" class="btn btn-outline-dark btn-sm"
+            th:text="#{web.language.apply}">Apply</button>
+</form>
+</body>
+</html>

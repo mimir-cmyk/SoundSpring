@@ -1,5 +1,9 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 
@@ -12,6 +16,7 @@ import java.time.LocalDateTime;
 
 @Service
 public class BookingService {
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
 
     private final BookingRepository bookingRepository;
     private final ConcertRepository concertRepository;
@@ -32,35 +37,30 @@ public class BookingService {
     public Booking reserveTickets(
             Long userId, Long concertId, int quantity) {
 
-        if (quantity <= 0) {
-            throw new IllegalArgumentException(
-                    "Ticket quantity must be positive");
+        if (quantity < 1 || quantity > 20) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "booking.quantity");
         }
 
         // Lock concert to prevent simultaneous overbooking
         Concert concert = concertRepository
                 .findByIdForUpdate(concertId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Concert not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
         // Prevent reservations for past concerts
         if (!concert.getConcertDate()
                 .isAfter(LocalDateTime.now())) {
 
-            throw new IllegalStateException(
-                    "Cannot book a past concert");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.past");
         }
 
         if (concert.getAvailableTickets() < quantity) {
-            throw new IllegalStateException(
-                    "Not enough tickets available");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.soldOut");
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "User not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "user.missing"));
 
         // Decrease available tickets
         concert.reserveTickets(quantity);
@@ -71,7 +71,9 @@ public class BookingService {
         // Save both changes in one transaction
         concertRepository.save(concert);
 
-        return bookingRepository.save(booking);
+        var saved = bookingRepository.save(booking);
+        AuditLog.committed(log, "Booking created id={}, concertId={} quantity={}", saved.getId(), saved.getConcert().getId(), saved.getQuantity());
+        return saved;
     }
 
 
@@ -80,31 +82,26 @@ public class BookingService {
 
         Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Booking not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "booking.missing"));
 
         // A user can only cancel their own booking
         if (!booking.getUser().getId().equals(userId)) {
-            throw new SecurityException(
-                    "You cannot cancel another user's booking");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "request.forbidden");
         }
 
         if (booking.getStatus() == BookingStatus.CANCELLED) {
-            throw new IllegalStateException(
-                    "Booking is already cancelled");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.cancelled");
         }
 
         // Lock concert before modifying availability
         Concert concert = concertRepository
                 .findByIdForUpdate(booking.getConcert().getId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Concert not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
         if (!concert.getConcertDate()
                 .isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException(
-                    "Cannot cancel a past concert booking");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.cancelPast");
         }
 
         booking.cancel();
@@ -114,7 +111,9 @@ public class BookingService {
 
         concertRepository.save(concert);
 
-        return bookingRepository.save(booking);
+        var saved = bookingRepository.save(booking);
+        AuditLog.committed(log, "Booking cancelled id={}, concertId={} quantity={}", saved.getId(), saved.getConcert().getId(), saved.getQuantity());
+        return saved;
     }
 
     // Retrieve bookings belonging to a user
@@ -123,8 +122,7 @@ public class BookingService {
             Long userId, Pageable pageable) {
 
         if (!userRepository.existsById(userId)) {
-            throw new IllegalArgumentException(
-                    "User not found");
+            throw new BusinessException(HttpStatus.NOT_FOUND, "user.missing");
         }
 
         return bookingRepository.findByUserId(userId, pageable);
@@ -136,12 +134,10 @@ public class BookingService {
 
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Booking not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "booking.missing"));
 
         if (!booking.getUser().getId().equals(userId)) {
-            throw new SecurityException(
-                    "Access denied");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "request.forbidden");
         }
 
         return booking;

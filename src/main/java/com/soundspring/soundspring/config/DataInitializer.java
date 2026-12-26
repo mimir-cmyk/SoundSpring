@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 import com.soundspring.soundspring.service.SampleDataService;
@@ -15,6 +17,7 @@ import java.time.LocalDateTime;
 
 @Configuration
 public class DataInitializer {
+    private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
 
     @Bean
     CommandLineRunner initializeData(
@@ -128,7 +131,7 @@ public class DataInitializer {
                     250,
                     radiohead);
 
-            System.out.println(
+            log.info(
                     "SoundSpring sample data checked successfully!");
         };
     }
@@ -219,7 +222,7 @@ public class DataInitializer {
             }
 
             if (maintainerPassword.isBlank()) {
-                System.out.println(
+                log.info(
                         "Maintainer account not created: password not configured.");
                 return;
             }
@@ -233,7 +236,7 @@ public class DataInitializer {
 
             userRepository.save(maintainer);
 
-            System.out.println("Maintainer account created.");
+            log.info("Maintainer account created.");
         };
     }
 }

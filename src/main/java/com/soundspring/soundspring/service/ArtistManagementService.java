@@ -1,18 +1,21 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.dto.ArtistRequest;
 import com.soundspring.soundspring.entity.Artist;
 import com.soundspring.soundspring.repository.AlbumRepository;
 import com.soundspring.soundspring.repository.ArtistRepository;
 import com.soundspring.soundspring.repository.ConcertRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ArtistManagementService {
+    private static final Logger log = LoggerFactory.getLogger(ArtistManagementService.class);
 
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
@@ -41,9 +44,7 @@ public class ArtistManagementService {
         String name = request.name().trim();
 
         if (artistRepository.findByNameIgnoreCase(name).isPresent()) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Artist already exists");
+            throw new BusinessException(HttpStatus.CONFLICT, "artist.exists");
         }
 
         Artist artist = new Artist(
@@ -51,7 +52,9 @@ public class ArtistManagementService {
                 request.biography().trim(),
                 request.country().trim());
 
-        return toResponse(artistRepository.save(artist));
+        var saved = artistRepository.save(artist);
+        AuditLog.committed(log, "Artist created id={}", saved.getId());
+        return toResponse(saved);
     }
 
     @Transactional
@@ -59,17 +62,14 @@ public class ArtistManagementService {
             Long id, ArtistRequest request) {
 
         Artist artist = artistRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Artist not found"));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "artist.missing"));
 
         String name = request.name().trim();
 
         artistRepository.findByNameIgnoreCase(name)
                 .ifPresent(existing -> {
                     if (!existing.getId().equals(id)) {
-                        throw new ResponseStatusException(
-                                HttpStatus.CONFLICT,
-                                "Another artist already uses this name");
+                        throw new BusinessException(HttpStatus.CONFLICT, "artist.nameTaken");
                     }
                 });
 
@@ -77,25 +77,25 @@ public class ArtistManagementService {
         artist.setBiography(request.biography().trim());
         artist.setCountry(request.country().trim());
 
-        return toResponse(artistRepository.save(artist));
+        var saved = artistRepository.save(artist);
+        AuditLog.committed(log, "Artist updated id={}", saved.getId());
+        return toResponse(saved);
     }
 
     @Transactional
     public void deleteArtist(Long id) {
 
         Artist artist = artistRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Artist not found"));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "artist.missing"));
 
         if (albumRepository.existsByArtistId(id)
                 || concertRepository.existsByArtistId(id)) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Cannot delete an artist with albums or concerts");
+            throw new BusinessException(HttpStatus.CONFLICT, "artist.inUse");
         }
 
         artistRepository.delete(artist);
+        AuditLog.committed(log, "Artist deleted id={}", id);
     }
 
     private ArtistResponse toResponse(Artist artist) {

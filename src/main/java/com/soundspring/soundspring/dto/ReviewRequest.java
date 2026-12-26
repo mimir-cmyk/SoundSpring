@@ -4,13 +4,13 @@ import jakarta.validation.constraints.*;
 
 public class ReviewRequest {
 
-    @NotNull(message = "Please select a rating")
-    @Min(value = 1, message = "Minimum rating is 1")
-    @Max(value = 5, message = "Maximum rating is 5")
+    @NotNull(message = "{validation.NotNull}")
+    @Min(value = 1, message = "{validation.Min}")
+    @Max(value = 5, message = "{validation.Max}")
     private Integer rating;
 
-    @NotBlank(message = "Comment cannot be empty")
-    @Size(max = 2000, message = "Maximum 2000 characters")
+    @NotBlank(message = "{validation.NotBlank}")
+    @Size(max = 2000, message = "{validation.Size}")
     private String comment;
 
     public Integer getRating() {

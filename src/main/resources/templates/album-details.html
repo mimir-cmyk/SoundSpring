@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ka" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" th:inline="text">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,6 +12,7 @@
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
+<div th:replace="~{fragments/language :: selector}"></div>
 
 <!-- Navigation -->
 <nav class="navbar navbar-expand-lg bg-white border-bottom">
@@ -21,14 +22,14 @@
         </a>
 
         <div class="navbar-nav me-auto">
-            <a th:href="@{/albums}" class="text-dark">Albums</a>
-            <a th:href="@{/artists}" class="text-dark">Artists</a>
-            <a th:href="@{/concerts}" class="text-dark">Concerts</a>
-            <a th:href="@{/bookings}" class="text-dark">My Bookings</a>
+            <a th:href="@{/albums}" class="text-dark">[[#{web.albums}]]</a>
+            <a th:href="@{/artists}" class="text-dark">[[#{web.artists}]]</a>
+            <a th:href="@{/concerts}" class="text-dark">[[#{web.concerts}]]</a>
+            <a th:href="@{/bookings}" class="text-dark">[[#{web.my.bookings}]]</a>
         </div>
 
         <a class="btn btn-outline-dark btn-sm"
-           th:href="@{/login}">Login</a>
+           th:href="@{/login}">[[#{web.login}]]</a>
     </div>
 </nav>
 
@@ -36,7 +37,7 @@
 
     <a th:href="@{/albums}"
        class="text-secondary text-decoration-none">
-        &larr; Back to Albums
+        &larr; [[#{web.back.to.albums}]]
     </a>
 
     <!-- Album information -->
@@ -46,14 +47,14 @@
             <img th:src="${album.coverImagePath != null
         ? album.coverImagePath
         : '/images/default-album.png'}"
-                 alt="Album cover"
+                 alt="Album cover" th:alt="#{web.album.cover}"
                  class="img-fluid rounded mb-4"
                  style="max-width: 280px;">
         </div>
 
         <div class="col-md-8">
             <p class="text-uppercase text-secondary small">
-                Album
+                [[#{web.album}]]
             </p>
 
             <h1 class="display-5 fw-bold"
@@ -67,7 +68,7 @@
             </h4>
 
             <p class="mt-3">
-                Released:
+                [[#{web.released}]]
                 <span th:text="${album.releaseYear}"></span>
             </p>
 
@@ -82,7 +83,7 @@
 
             <!-- Average Rating -->
             <div class="mt-4">
-                <h5>Average Rating</h5>
+                <h5>[[#{web.average.rating}]]</h5>
                 <h2 class="fw-bold"
                     th:text="${#numbers.formatDecimal(averageRating, 1, 1) + ' / 5'}">
                     0.0 / 5
@@ -93,7 +94,7 @@
 
     <!-- Tracklist -->
     <section class="mb-5">
-        <h3 class="fw-bold mb-4">Tracklist</h3>
+        <h3 class="fw-bold mb-4">[[#{web.tracklist}]]</h3>
 
         <div class="list-group">
 
@@ -119,20 +120,20 @@
 
     <!-- Write a review -->
     <section class="mb-5">
-        <h3 class="fw-bold mb-4">Your Review</h3>
+        <h3 class="fw-bold mb-4">[[#{web.your.review}]]</h3>
 
         <!-- Not logged in -->
         <div th:if="${!loggedIn}" class="card p-4">
-            <p>Log in to review this album.</p>
+            <p>[[#{web.log.in.to.review.this.album}]]</p>
             <a th:href="@{/login}" class="btn btn-dark">
-                Log In
+                [[#{web.log.in}]]
             </a>
         </div>
 
         <!-- Already reviewed -->
         <div th:if="${loggedIn && myReview != null}"
              class="card p-4">
-            <p>You have already reviewed this album.</p>
+            <p>[[#{web.you.have.already.reviewed.this.album}]]</p>
 
             <p th:text="${myReview.rating + ' / 5'}"></p>
             <p th:text="${myReview.comment}"></p>
@@ -140,14 +141,14 @@
             <div class="d-flex gap-2">
                 <a th:href="@{/reviews/{id}/edit(id=${myReview.id})}"
                    class="btn btn-outline-dark">
-                    Edit Review
+                    [[#{web.edit.review}]]
                 </a>
 
                 <form th:action="@{/reviews/{id}/delete(id=${myReview.id})}"
                       method="post">
                     <button class="btn btn-outline-danger"
                             type="submit">
-                        Delete Review
+                        [[#{web.delete.review}]]
                     </button>
                 </form>
             </div>
@@ -172,20 +173,20 @@
                   method="post">
 
                 <div class="mb-3">
-                    <label class="form-label">Rating</label>
+                    <label class="form-label">[[#{web.rating}]]</label>
                     <select th:field="*{rating}"
                             class="form-select" required>
-                        <option value="">Choose rating</option>
-                        <option value="1">1 - Poor</option>
-                        <option value="2">2 - Fair</option>
-                        <option value="3">3 - Good</option>
-                        <option value="4">4 - Very Good</option>
-                        <option value="5">5 - Excellent</option>
+                        <option value="">[[#{web.choose.rating}]]</option>
+                        <option value="1">[[#{web.1.poor}]]</option>
+                        <option value="2">[[#{web.2.fair}]]</option>
+                        <option value="3">[[#{web.3.good}]]</option>
+                        <option value="4">[[#{web.4.very.good}]]</option>
+                        <option value="5">[[#{web.5.excellent}]]</option>
                     </select>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Comment</label>
+                    <label class="form-label">[[#{web.comment}]]</label>
                     <textarea th:field="*{comment}"
                               class="form-control"
                               rows="4"
@@ -194,7 +195,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-dark">
-                    Submit Review
+                    [[#{web.submit.review}]]
                 </button>
             </form>
         </div>
@@ -203,12 +204,12 @@
     <!-- Reviews -->
     <section class="mb-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="fw-bold">User Reviews</h3>
+            <h3 class="fw-bold">[[#{web.user.reviews}]]</h3>
         </div>
 
         <div th:if="${reviews.isEmpty()}"
              class="text-secondary p-4 border rounded bg-white">
-            No reviews yet. Be the first to review this album!
+            [[#{web.no.reviews.yet.be.the.first.to.review.this.album}]]
         </div>
 
         <div th:each="review : ${reviews.content}"
@@ -245,17 +246,17 @@
             <a th:if="${reviews.hasPrevious()}"
                th:href="@{/albums/{id}(id=${album.id}, page=${reviews.number - 1})}"
                class="btn btn-outline-dark btn-sm">
-                Previous
+                [[#{web.previous}]]
             </a>
 
-            <span th:text="${'Page ' + (reviews.number + 1) + ' of ' + reviews.totalPages}">
+            <span th:text="#{web.page(${reviews.number + 1},${reviews.totalPages})}">
                 Page
             </span>
 
             <a th:if="${reviews.hasNext()}"
                th:href="@{/albums/{id}(id=${album.id}, page=${reviews.number + 1})}"
                class="btn btn-outline-dark btn-sm">
-                Next
+                [[#{web.next}]]
             </a>
         </div>
 
@@ -265,7 +266,7 @@
 
 <footer class="border-top py-4">
     <div class="container text-center text-secondary small">
-        SoundSpring — Music Reviews & Concert Booking
+        [[#{web.soundspring.music.reviews}]] & [[#{web.concert.booking}]]
     </div>
 </footer>
 

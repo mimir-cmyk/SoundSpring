@@ -1,5 +1,8 @@
 package com.soundspring.soundspring.controller;
 
+import org.springframework.context.i18n.LocaleContextHolder;
+import com.soundspring.soundspring.config.ApiMessages;
+import com.soundspring.soundspring.exception.BusinessException;
 import com.soundspring.soundspring.service.MaintenanceService;
 
 import org.springframework.stereotype.Controller;
@@ -12,9 +15,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/maintenance")
 public class MaintenanceController {
 
+    private final ApiMessages messages;
+
+    private String message(String key) {
+        return messages.get(key, LocaleContextHolder.getLocale());
+    }
+
     private final MaintenanceService maintenanceService;
 
-    public MaintenanceController(MaintenanceService maintenanceService) {
+    public MaintenanceController(MaintenanceService maintenanceService,
+            ApiMessages messages) {
+        this.messages = messages;
         this.maintenanceService = maintenanceService;
     }
 
@@ -39,10 +50,11 @@ public class MaintenanceController {
             maintenanceService.uploadAlbumCover(albumId, file);
 
             redirectAttributes.addFlashAttribute(
-                    "success", "Album cover uploaded successfully.");
+                    "success", message("web.feedback.cover"));
 
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        } catch (BusinessException e) {
+            if (e.getStatus().is5xxServerError()) throw e;
+            redirectAttributes.addFlashAttribute("error", message(e.getKey()));
         }
 
         return "redirect:/maintenance";
@@ -59,10 +71,11 @@ public class MaintenanceController {
             maintenanceService.uploadConcertPoster(concertId, file);
 
             redirectAttributes.addFlashAttribute(
-                    "success", "Concert poster uploaded successfully.");
+                    "success", message("web.feedback.poster"));
 
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        } catch (BusinessException e) {
+            if (e.getStatus().is5xxServerError()) throw e;
+            redirectAttributes.addFlashAttribute("error", message(e.getKey()));
         }
 
         return "redirect:/maintenance";

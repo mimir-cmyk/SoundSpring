@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.entity;
 
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -39,9 +41,7 @@ public class Booking {
 
     public Booking(Integer quantity, User user, Concert concert) {
         if (quantity == null || quantity <= 0) {
-            throw new IllegalArgumentException(
-                    "Ticket quantity must be positive"
-            );
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "booking.quantity");
         }
 
         this.quantity = quantity;
@@ -58,7 +58,7 @@ public class Booking {
 
     public void cancel() {
         if (status == BookingStatus.CANCELLED) {
-            throw new IllegalStateException("Booking is already cancelled");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.cancelled");
         }
 
         status = BookingStatus.CANCELLED;

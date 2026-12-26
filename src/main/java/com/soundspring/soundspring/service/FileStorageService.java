@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.service;
 
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,21 +30,18 @@ public class FileStorageService {
         try {
             Files.createDirectories(uploadDirectory);
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Could not create upload directory", e);
+            throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "upload.storage", e);
         }
     }
 
     public String storeImage(MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Please select an image.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.empty");
         }
 
         if (file.getSize() > 5 * 1024 * 1024) {
-            throw new IllegalArgumentException(
-                    "Image must be smaller than 5 MB.");
+            throw new BusinessException(HttpStatus.PAYLOAD_TOO_LARGE, "upload.large");
         }
 
         Set<String> allowedTypes = Set.of(
@@ -52,8 +51,7 @@ public class FileStorageService {
 
         if (file.getContentType() == null ||
                 !allowedTypes.contains(file.getContentType())) {
-            throw new IllegalArgumentException(
-                    "Only JPG and PNG images are allowed.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.type");
         }
 
         String extension;
@@ -63,20 +61,17 @@ public class FileStorageService {
             var image = ImageIO.read(input);
 
             if (image == null) {
-                throw new IllegalArgumentException(
-                        "The uploaded file is not a valid image.");
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.invalid");
             }
 
             extension = switch (file.getContentType()) {
                 case "image/png" -> ".png";
                 case "image/jpeg" -> ".jpg";
-                default -> throw new IllegalArgumentException(
-                        "Unsupported image type.");
+                default -> throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.type");
             };
 
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Could not read uploaded image.", e);
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.invalid", e);
         }
 
         String fileName = UUID.randomUUID() + extension;
@@ -84,8 +79,7 @@ public class FileStorageService {
         Path destination = uploadDirectory.resolve(fileName).normalize();
 
         if (!destination.startsWith(uploadDirectory)) {
-            throw new IllegalArgumentException(
-                    "Invalid file path.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "upload.invalid");
         }
 
         try (InputStream input = file.getInputStream()) {
@@ -97,8 +91,7 @@ public class FileStorageService {
             );
 
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Could not save uploaded image.", e);
+            throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "upload.storage", e);
         }
 
         return "/uploads/" + fileName;

@@ -1,5 +1,8 @@
 package com.soundspring.soundspring.exception;
 
+import org.springframework.context.NoSuchMessageException;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.config.ApiMessages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -24,8 +27,10 @@ import java.util.Map;
 public class ApiMappingExceptionResolver implements HandlerExceptionResolver {
 
     private final JsonMapper jsonMapper;
+    private final ApiMessages messages;
 
-    public ApiMappingExceptionResolver(JsonMapper jsonMapper) {
+    public ApiMappingExceptionResolver(JsonMapper jsonMapper, ApiMessages messages) {
+        this.messages = messages;
         this.jsonMapper = jsonMapper;
     }
 
@@ -43,9 +48,10 @@ public class ApiMappingExceptionResolver implements HandlerExceptionResolver {
         }
 
         int status = error.getStatusCode().value();
-        HttpStatus httpStatus = HttpStatus.resolve(status);
-        String reason = httpStatus != null ? httpStatus.getReasonPhrase() : "Error";
-        String message = error.getBody().getDetail();
+        String message;
+        try { message = messages.get("status." + status, messages.locale(request)); }
+        catch (NoSuchMessageException ignored) { message = messages.get("status.error", messages.locale(request)); }
+        LoggerFactory.getLogger(getClass()).warn("API mapping rejected status={}", status);
 
         error.getHeaders().forEach((name, values) ->
                 values.forEach(value -> response.addHeader(name, value)));
@@ -53,8 +59,8 @@ public class ApiMappingExceptionResolver implements HandlerExceptionResolver {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
-        ApiError body = new ApiError(LocalDateTime.now(), status, reason,
-                message != null ? message : reason, request.getRequestURI(), Map.of());
+        ApiError body = new ApiError(LocalDateTime.now(), status, message,
+                message, request.getRequestURI(), Map.of());
         try {
             response.getWriter().write(jsonMapper.writeValueAsString(body));
         } catch (IOException e) {

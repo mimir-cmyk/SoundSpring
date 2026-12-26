@@ -1,5 +1,10 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.time.LocalDateTime;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.Artist;
 import com.soundspring.soundspring.entity.Concert;
 import com.soundspring.soundspring.repository.ArtistRepository;
@@ -19,6 +24,7 @@ import java.util.Set;
 
 @Service
 public class ConcertService {
+    private static final Logger log = LoggerFactory.getLogger(ConcertService.class);
 
     private final ConcertRepository concertRepository;
     private final ArtistRepository artistRepository;
@@ -56,7 +62,7 @@ public class ConcertService {
             // Only show upcoming concerts
             predicates.add(cb.greaterThan(
                     root.get("concertDate"),
-                    java.time.LocalDateTime.now()));
+                    LocalDateTime.now()));
 
             if (artistId != null) {
                 predicates.add(cb.equal(
@@ -91,10 +97,11 @@ public class ConcertService {
 
     @Transactional(readOnly = true)
     public Concert getConcertById(Long id) {
-        return concertRepository.findById(id)
+        var found = concertRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Concert not found: " + id));
+                        new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
+        log.info("Concert read id={}", found.getId());
+        return found;
     }
 
     @Transactional(readOnly = true)
@@ -106,8 +113,7 @@ public class ConcertService {
             int page, int size, String sortBy, String direction) {
 
         if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException(
-                    "Invalid pagination parameters");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.pagination");
         }
 
         Set<String> allowed = Set.of(
@@ -115,8 +121,7 @@ public class ConcertService {
                 "city", "title", "id");
 
         if (!allowed.contains(sortBy)) {
-            throw new IllegalArgumentException(
-                    "Invalid sorting field: " + sortBy);
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.sort");
         }
 
         Sort.Direction sortDirection =

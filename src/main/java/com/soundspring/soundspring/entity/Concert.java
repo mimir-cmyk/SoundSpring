@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.entity;
 
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -121,9 +123,7 @@ public class Concert {
         int booked = this.totalCapacity - this.availableTickets;
 
         if (totalCapacity < booked) {
-            throw new IllegalStateException(
-                    "Capacity cannot be lower than the " + booked
-                            + " tickets already booked");
+            throw new BusinessException(HttpStatus.CONFLICT, "concert.capacity");
         }
 
         this.title = title;
@@ -138,7 +138,7 @@ public class Concert {
 
     public void reserveTickets(int quantity) {
         if (quantity <= 0 || quantity > availableTickets) {
-            throw new IllegalArgumentException("Invalid ticket quantity or insufficient availability");
+            throw new BusinessException(HttpStatus.CONFLICT, "booking.soldOut");
         }
         availableTickets -= quantity;
     }
@@ -146,9 +146,7 @@ public class Concert {
     public void releaseTickets(int quantity) {
         if (quantity <= 0 ||
                 availableTickets + quantity > totalCapacity) {
-            throw new IllegalArgumentException(
-                    "Invalid number of tickets to release"
-            );
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "booking.quantity");
         }
         availableTickets += quantity;
     }

@@ -1,5 +1,9 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 
@@ -10,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ReviewService {
+    private static final Logger log = LoggerFactory.getLogger(ReviewService.class);
 
     private final ReviewRepository reviewRepository;
     private final UserRepository userRepository;
@@ -35,21 +40,22 @@ public class ReviewService {
 
         if (reviewRepository.existsByUserIdAndAlbumId(
                 userId, albumId)) {
-            throw new IllegalStateException(
-                    "You have already reviewed this album");
+            throw new BusinessException(HttpStatus.CONFLICT, "review.exists");
         }
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "user.missing"));
 
         Album album = albumRepository.findById(albumId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Album not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "album.missing"));
 
         Review review = new Review(rating, comment.trim(), user, album);
 
-        return reviewRepository.save(review);
+        var saved = reviewRepository.save(review);
+        AuditLog.committed(log, "Review created id={}, albumId={}", saved.getId(), saved.getAlbum().getId());
+        return saved;
     }
 
     // Edit an existing review
@@ -62,17 +68,18 @@ public class ReviewService {
 
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Review not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "review.missing"));
 
         if (!review.getUser().getId().equals(userId)) {
-            throw new SecurityException(
-                    "You cannot edit another user's review");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "request.forbidden");
         }
 
         review.setRating(rating);
         review.setComment(comment.trim());
 
-        return reviewRepository.save(review);
+        var saved = reviewRepository.save(review);
+        AuditLog.committed(log, "Review updated id={}, albumId={}", saved.getId(), saved.getAlbum().getId());
+        return saved;
     }
 
 
@@ -81,14 +88,14 @@ public class ReviewService {
 
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Review not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "review.missing"));
 
         if (!review.getUser().getId().equals(userId)) {
-            throw new SecurityException(
-                    "You cannot delete another user's review");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "request.forbidden");
         }
 
         reviewRepository.delete(review);
+        AuditLog.committed(log, "Review deleted id={} albumId={}", reviewId, review.getAlbum().getId());
     }
 
     // Get reviews for an album
@@ -97,7 +104,7 @@ public class ReviewService {
             Long albumId, Pageable pageable) {
 
         if (!albumRepository.existsById(albumId)) {
-            throw new IllegalArgumentException("Album not found");
+            throw new BusinessException(HttpStatus.NOT_FOUND, "album.missing");
         }
 
         return reviewRepository.findByAlbumId(albumId, pageable);
@@ -108,7 +115,7 @@ public class ReviewService {
     public Double getAverageRating(Long albumId) {
 
         if (!albumRepository.existsById(albumId)) {
-            throw new IllegalArgumentException("Album not found");
+            throw new BusinessException(HttpStatus.NOT_FOUND, "album.missing");
         }
 
         Double average = reviewRepository
@@ -129,18 +136,15 @@ public class ReviewService {
     private void validateReview(Integer rating, String comment) {
 
         if (rating == null || rating < 1 || rating > 5) {
-            throw new IllegalArgumentException(
-                    "Rating must be between 1 and 5");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "review.rating");
         }
 
         if (comment == null || comment.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Review comment cannot be empty");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "review.empty");
         }
 
         if (comment.trim().length() > 2000) {
-            throw new IllegalArgumentException(
-                    "Review comment cannot exceed 2000 characters");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "review.length");
         }
     }
     @Transactional(readOnly = true)
@@ -148,11 +152,10 @@ public class ReviewService {
 
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Review not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "review.missing"));
 
         if (!review.getUser().getId().equals(userId)) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "You cannot access another user's review");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "request.forbidden");
         }
 
         return review;

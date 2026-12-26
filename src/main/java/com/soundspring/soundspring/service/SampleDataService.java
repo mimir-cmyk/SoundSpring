@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 import org.springframework.stereotype.Service;
@@ -9,6 +11,7 @@ import java.util.Arrays;
 
 @Service
 public class SampleDataService {
+    private static final Logger log = LoggerFactory.getLogger(SampleDataService.class);
 
     private final AlbumRepository albumRepository;
 
@@ -32,6 +35,8 @@ public class SampleDataService {
 
         album.getGenres().addAll(Arrays.asList(genres));
 
-        return albumRepository.save(album);
+        var saved = albumRepository.save(album);
+        AuditLog.committed(log, "Sample album saved id={}", saved.getId());
+        return saved;
     }
 }

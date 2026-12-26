@@ -4,17 +4,18 @@ import jakarta.validation.constraints.*;
 
 public class RegistrationRequest {
 
-    @NotBlank(message = "Username is required")
-    @Size(min = 3, max = 50)
+    @NotBlank(message = "{validation.NotBlank}")
+    @Size(min = 3, max = 50, message = "{validation.Size}")
     private String username;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email address")
-    @Size(max = 150)
+    @NotBlank(message = "{validation.NotBlank}")
+    @Email(message = "{validation.Email}")
+    @Size(max = 150, message = "{validation.Size}")
     private String email;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 8, max = 72, message = "Password must contain between 8 and 72 characters")
+    @NotBlank(message = "{validation.NotBlank}")
+    @Size(min = 8, max = 72, message = "{validation.Size}")
+    @Utf8Password
     private String password;
 
     public String getUsername() {

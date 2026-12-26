@@ -1,5 +1,11 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.Locale;
+import java.util.ArrayList;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 
@@ -15,6 +21,7 @@ import java.util.Set;
 
 @Service
 public class AlbumService {
+    private static final Logger log = LoggerFactory.getLogger(AlbumService.class);
 
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
@@ -57,14 +64,14 @@ public class AlbumService {
             String direction) {
 
         Specification<Album> spec = (root, query, cb) -> {
-            var predicates = new java.util.ArrayList<
+            var predicates = new ArrayList<
                     jakarta.persistence.criteria.Predicate>();
 
             if (title != null && !title.isBlank()) {
                 predicates.add(cb.like(
                         cb.lower(root.get("title")),
                         "%" + title.trim().toLowerCase(
-                                java.util.Locale.ROOT) + "%"));
+                                Locale.ROOT) + "%"));
             }
 
             if (artistId != null) {
@@ -94,10 +101,11 @@ public class AlbumService {
 
     @Transactional(readOnly = true)
     public Album getAlbumById(Long id) {
-        return albumRepository.findById(id)
+        var found = albumRepository.findById(id)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Album not found: " + id));
+                        new BusinessException(HttpStatus.NOT_FOUND, "album.missing"));
+        log.info("Album read id={}", found.getId());
+        return found;
     }
 
     @Transactional(readOnly = true)
@@ -114,16 +122,14 @@ public class AlbumService {
             int page, int size, String sortBy, String direction) {
 
         if (page < 0 || size < 1 || size > 100) {
-            throw new IllegalArgumentException(
-                    "Invalid pagination parameters");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.pagination");
         }
 
         Set<String> allowedFields =
                 Set.of("title", "releaseYear", "id");
 
         if (!allowedFields.contains(sortBy)) {
-            throw new IllegalArgumentException(
-                    "Invalid sorting field");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.sort");
         }
 
         Sort.Direction sortDirection =

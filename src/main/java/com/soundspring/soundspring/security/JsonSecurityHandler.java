@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.security;
 
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.config.ApiMessages;
 import com.soundspring.soundspring.exception.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,8 +26,10 @@ public class JsonSecurityHandler
         implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private final JsonMapper jsonMapper;
+    private final ApiMessages messages;
 
-    public JsonSecurityHandler(JsonMapper jsonMapper) {
+    public JsonSecurityHandler(JsonMapper jsonMapper, ApiMessages messages) {
+        this.messages = messages;
         this.jsonMapper = jsonMapper;
     }
 
@@ -37,8 +41,7 @@ public class JsonSecurityHandler
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE,
                 "Basic realm=\"SoundSpring API\", charset=\"UTF-8\"");
 
-        write(request, response, HttpStatus.UNAUTHORIZED,
-                "Authentication is required. Provide valid username and password (HTTP Basic).");
+        write(request, response, HttpStatus.UNAUTHORIZED);
     }
 
     @Override
@@ -46,21 +49,23 @@ public class JsonSecurityHandler
                        HttpServletResponse response,
                        AccessDeniedException ex) throws IOException {
 
-        write(request, response, HttpStatus.FORBIDDEN,
-                "You do not have permission to perform this action.");
+        write(request, response, HttpStatus.FORBIDDEN);
     }
 
     private void write(HttpServletRequest request,
                        HttpServletResponse response,
-                       HttpStatus status,
-                       String message) throws IOException {
+                       HttpStatus status) throws IOException {
 
+        response.setHeader("Content-Language", messages.locale(request).toLanguageTag());
+        response.addHeader("Vary", "Accept-Language");
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
 
+        String message = messages.get("status." + status.value(), messages.locale(request));
+        LoggerFactory.getLogger(getClass()).warn("API security rejected status={}", status.value());
         ApiError body = new ApiError(
-                LocalDateTime.now(), status.value(), status.getReasonPhrase(),
+                LocalDateTime.now(), status.value(), message,
                 message, request.getRequestURI(), Map.of());
 
         response.getWriter().write(jsonMapper.writeValueAsString(body));

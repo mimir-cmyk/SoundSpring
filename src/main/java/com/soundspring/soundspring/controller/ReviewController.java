@@ -1,5 +1,8 @@
 package com.soundspring.soundspring.controller;
 
+import org.springframework.context.i18n.LocaleContextHolder;
+import com.soundspring.soundspring.config.ApiMessages;
+import com.soundspring.soundspring.exception.BusinessException;
 import com.soundspring.soundspring.dto.ReviewRequest;
 import com.soundspring.soundspring.entity.Review;
 import com.soundspring.soundspring.service.ReviewService;
@@ -18,12 +21,20 @@ import java.security.Principal;
 @RequestMapping("/reviews")
 public class ReviewController {
 
+    private final ApiMessages messages;
+
+    private String message(String key) {
+        return messages.get(key, LocaleContextHolder.getLocale());
+    }
+
     private final ReviewService reviewService;
     private final UserService userService;
 
     public ReviewController(
             ReviewService reviewService,
-            UserService userService) {
+            UserService userService,
+            ApiMessages messages) {
+        this.messages = messages;
         this.reviewService = reviewService;
         this.userService = userService;
     }
@@ -56,11 +67,12 @@ public class ReviewController {
                     request.getComment());
 
             redirectAttributes.addFlashAttribute(
-                    "reviewSuccess", "Review submitted!");
+                    "reviewSuccess", message("web.feedback.review"));
 
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (BusinessException e) {
+            if (e.getStatus().is5xxServerError()) throw e;
             redirectAttributes.addFlashAttribute(
-                    "reviewError", e.getMessage());
+                    "reviewError", message(e.getKey()));
         }
 
         return redirect;

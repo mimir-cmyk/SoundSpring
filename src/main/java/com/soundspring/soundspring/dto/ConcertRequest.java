@@ -5,23 +5,23 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public record ConcertRequest(
-        @NotBlank(message = "Title is required") @Size(max = 200) String title,
-        @NotBlank(message = "Venue is required") @Size(max = 150) String venue,
-        @NotBlank(message = "City is required") @Size(max = 100) String city,
+        @NotBlank(message = "{validation.NotBlank}") @Size(max = 200, message = "{validation.Size}") String title,
+        @NotBlank(message = "{validation.NotBlank}") @Size(max = 150, message = "{validation.Size}") String venue,
+        @NotBlank(message = "{validation.NotBlank}") @Size(max = 100, message = "{validation.Size}") String city,
 
-        @NotNull(message = "Concert date is required")
-        @Future(message = "Concert date must be in the future")
+        @NotNull(message = "{validation.NotNull}")
+        @Future(message = "{validation.Future}")
         LocalDateTime concertDate,
 
-        @NotNull(message = "Ticket price is required")
-        @DecimalMin(value = "0.01", message = "Ticket price must be at least 0.01")
-        @Digits(integer = 8, fraction = 2, message = "Invalid ticket price format")
+        @NotNull(message = "{validation.NotNull}")
+        @DecimalMin(value = "0.01", message = "{validation.DecimalMin}")
+        @Digits(integer = 8, fraction = 2, message = "{validation.Digits}")
         BigDecimal ticketPrice,
 
-        @NotNull(message = "Total capacity is required")
-        @Min(value = 1, message = "Capacity must be at least 1")
+        @NotNull(message = "{validation.NotNull}")
+        @Min(value = 1, message = "{validation.Min}")
         Integer totalCapacity,
 
-        @NotNull(message = "Artist id is required")
+        @NotNull(message = "{validation.NotNull}")
         Long artistId
 ) {}

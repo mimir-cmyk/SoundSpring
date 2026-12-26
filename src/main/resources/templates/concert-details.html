@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="ka" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" th:inline="text">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,7 @@
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
 <body>
+<div th:replace="~{fragments/language :: selector}"></div>
 
 <nav class="navbar bg-white border-bottom">
     <div class="container">
@@ -18,7 +19,7 @@
             SoundSpring
         </a>
         <a th:href="@{/concerts}" class="text-dark">
-            All Concerts
+            [[#{web.all.concerts}]]
         </a>
     </div>
 </nav>
@@ -26,7 +27,7 @@
 <main class="container py-5" style="max-width: 850px;">
 
     <a th:href="@{/concerts}" class="text-secondary">
-        &larr; Back to Concerts
+        &larr; [[#{web.back.to.concerts}]]
     </a>
 
     <div class="card p-4 mt-4">
@@ -34,7 +35,7 @@
         <img th:if="${concert.posterImagePath != null}"
              th:src="${concert.posterImagePath}"
              class="img-fluid rounded mb-4"
-             alt="Concert poster">
+             alt="Concert poster" th:alt="#{web.concert.poster}">
 
         <h1 class="fw-bold" th:text="${concert.title}"></h1>
 
@@ -44,27 +45,27 @@
         <hr>
 
         <p>
-            <strong>Venue:</strong>
+            <strong>[[#{web.venue}]]</strong>
             <span th:text="${concert.venue}"></span>
         </p>
 
         <p>
-            <strong>City:</strong>
+            <strong>[[#{web.city.27}]]</strong>
             <span th:text="${concert.city}"></span>
         </p>
 
         <p>
-            <strong>Date:</strong>
+            <strong>[[#{web.date.36}]]</strong>
             <span th:text="${#temporals.format(concert.concertDate, 'dd MMM yyyy, HH:mm')}"></span>
         </p>
 
         <p>
-            <strong>Ticket price:</strong>
+            <strong>[[#{web.ticket.price.90}]]</strong>
             $<span th:text="${concert.ticketPrice}"></span>
         </p>
 
         <p>
-            <strong>Available tickets:</strong>
+            <strong>[[#{web.available.tickets}]]</strong>
             <span th:text="${concert.availableTickets}"></span>
         </p>
 
@@ -91,7 +92,7 @@
                       class="mt-4">
 
                     <label for="quantity" class="form-label fw-semibold">
-                        Number of tickets
+                        [[#{web.number.of.tickets}]]
                     </label>
 
                     <div class="d-flex gap-3 align-items-center">
@@ -100,14 +101,14 @@
                                id="quantity"
                                name="quantity"
                                min="1"
-                               th:attr="max=${concert.availableTickets}"
+                               th:attr="max=${T(java.lang.Math).min(20, concert.availableTickets)}"
                                value="1"
                                required
                                class="form-control"
                                style="max-width: 120px;">
 
                         <button type="submit" class="btn btn-dark">
-                            Reserve Tickets
+                            [[#{web.reserve.tickets}]]
                         </button>
 
                     </div>
@@ -115,7 +116,7 @@
 
                 <div th:if="${concert.availableTickets <= 0}"
                      class="alert alert-warning mt-4">
-                    Sold out.
+                    [[#{web.sold.out}]]
                 </div>
 
             </div>
@@ -125,11 +126,11 @@
                  class="mt-4">
 
                 <p class="text-secondary">
-                    Log in to reserve concert tickets.
+                    [[#{web.log.in.to.reserve.concert.tickets}]]
                 </p>
 
                 <a th:href="@{/login}" class="btn btn-dark">
-                    Log In to Book
+                    [[#{web.log.in.to.book}]]
                 </a>
             </div>
 

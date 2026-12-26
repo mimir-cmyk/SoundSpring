@@ -3,8 +3,8 @@ package com.soundspring.soundspring.dto;
 import jakarta.validation.constraints.*;
 
 public record ProfileUpdateRequest(
-        @NotBlank(message = "Email is required")
-        @Email(message = "Invalid email address")
-        @Size(max = 150)
+        @NotBlank(message = "{validation.NotBlank}")
+        @Email(message = "{validation.Email}")
+        @Size(max = 150, message = "{validation.Size}")
         String email
 ) {}

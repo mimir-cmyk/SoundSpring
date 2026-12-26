@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ka" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head><meta charset="UTF-8"><title th:text="${localizedMessage != null ? localizedMessage : #messages.msg('status.error')}">Error</title></head>
+<body>
+<div th:replace="~{fragments/language :: selector}"></div>
+<main>
+    <h1 th:text="${status}">Error</h1>
+    <p th:text="${localizedMessage != null ? localizedMessage : #messages.msg('status.error')}">The request could not be completed.</p>
+    <a th:href="@{/}" th:text="#{web.back.to.home}">Back to Home</a>
+</main>
+</body>
+</html>

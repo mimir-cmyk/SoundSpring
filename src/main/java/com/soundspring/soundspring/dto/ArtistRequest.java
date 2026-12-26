@@ -5,16 +5,16 @@ import jakarta.validation.constraints.Size;
 
 public record ArtistRequest(
 
-        @NotBlank(message = "Artist name is required")
-        @Size(max = 150)
+        @NotBlank(message = "{validation.NotBlank}")
+        @Size(max = 150, message = "{validation.Size}")
         String name,
 
-        @NotBlank(message = "Biography is required")
-        @Size(max = 2000)
+        @NotBlank(message = "{validation.NotBlank}")
+        @Size(max = 2000, message = "{validation.Size}")
         String biography,
 
-        @NotBlank(message = "Country is required")
-        @Size(max = 100)
+        @NotBlank(message = "{validation.NotBlank}")
+        @Size(max = 100, message = "{validation.Size}")
         String country
 
 ) {}

@@ -1,5 +1,8 @@
 package com.soundspring.soundspring.controller;
 
+import org.springframework.context.i18n.LocaleContextHolder;
+import com.soundspring.soundspring.config.ApiMessages;
+import com.soundspring.soundspring.exception.BusinessException;
 import com.soundspring.soundspring.service.BookingService;
 import com.soundspring.soundspring.service.UserService;
 
@@ -17,12 +20,20 @@ import java.security.Principal;
 @RequestMapping("/bookings")
 public class BookingController {
 
+    private final ApiMessages messages;
+
+    private String message(String key) {
+        return messages.get(key, LocaleContextHolder.getLocale());
+    }
+
     private final BookingService bookingService;
     private final UserService userService;
 
     public BookingController(
             BookingService bookingService,
-            UserService userService) {
+            UserService userService,
+            ApiMessages messages) {
+        this.messages = messages;
         this.bookingService = bookingService;
         this.userService = userService;
     }
@@ -64,14 +75,15 @@ public class BookingController {
                     userId, concertId, quantity);
 
             redirectAttributes.addFlashAttribute(
-                    "success", "Tickets reserved successfully!");
+                    "success", message("web.feedback.reserved"));
 
             return "redirect:/bookings";
 
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (BusinessException e) {
+            if (e.getStatus().is5xxServerError()) throw e;
 
             redirectAttributes.addFlashAttribute(
-                    "error", e.getMessage());
+                    "error", message(e.getKey()));
 
             return "redirect:/concerts/" + concertId;
         }
@@ -91,12 +103,13 @@ public class BookingController {
             bookingService.cancelBooking(bookingId, userId);
 
             redirectAttributes.addFlashAttribute(
-                    "success", "Booking cancelled successfully!");
+                    "success", message("web.feedback.cancelled"));
 
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (BusinessException e) {
+            if (e.getStatus().is5xxServerError()) throw e;
 
             redirectAttributes.addFlashAttribute(
-                    "error", e.getMessage());
+                    "error", message(e.getKey()));
         }
 
         return "redirect:/bookings";

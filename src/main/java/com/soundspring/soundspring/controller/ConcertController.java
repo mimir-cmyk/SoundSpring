@@ -1,5 +1,6 @@
 package com.soundspring.soundspring.controller;
 
+import java.util.stream.IntStream;
 import com.soundspring.soundspring.service.ConcertService;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -51,7 +52,7 @@ public class ConcertController {
         model.addAttribute("size", size);
 
         model.addAttribute("pageNumbers",
-                java.util.stream.IntStream
+                IntStream
                         .range(0, concerts.getTotalPages())
                         .boxed().toList());
 

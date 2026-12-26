@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.config;
 
+import java.util.List;
+import org.springdoc.core.customizers.OperationCustomizer;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -10,6 +12,16 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class OpenApiConfig {
+
+    @Bean
+    public OperationCustomizer localeHeader() {
+        return (operation, handler) -> operation.addParametersItem(
+                new io.swagger.v3.oas.models.parameters.Parameter()
+                        .in("header").name("Accept-Language").required(false)
+                        .description("Response language: ka (default) or en")
+                        .schema(new io.swagger.v3.oas.models.media.StringSchema()
+                                ._enum(List.of("ka", "en"))._default("ka")));
+    }
 
     @Bean
     public OpenAPI soundSpringOpenAPI() {

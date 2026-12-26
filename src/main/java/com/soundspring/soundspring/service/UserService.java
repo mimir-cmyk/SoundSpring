@@ -1,5 +1,9 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.dto.RegistrationRequest;
 import com.soundspring.soundspring.entity.User;
 import com.soundspring.soundspring.repository.UserRepository;
@@ -12,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 
 @Service
 public class UserService {
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -31,26 +36,24 @@ public class UserService {
         String email = request.getEmail().trim();
 
         if (username.contains(":")) {
-            throw new IllegalArgumentException("Username cannot contain a colon");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "user.colon");
         }
 
         if (username.equalsIgnoreCase("maintainer")
                 || email.equalsIgnoreCase("maintainer@soundspring.local")) {
-            throw new IllegalArgumentException("Username or email is reserved");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "user.reserved");
         }
 
         if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Password must be at most 72 UTF-8 bytes");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "user.passwordBytes");
         }
 
         if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException(
-                    "Username already exists");
+            throw new BusinessException(HttpStatus.CONFLICT, "user.usernameTaken");
         }
 
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException(
-                    "Email already exists");
+            throw new BusinessException(HttpStatus.CONFLICT, "user.emailTaken");
         }
 
         User user = new User(
@@ -59,14 +62,16 @@ public class UserService {
                 passwordEncoder.encode(request.getPassword())
         );
 
-        return userRepository.save(user);
+        var saved = userRepository.save(user);
+        AuditLog.committed(log, "User created id={}", saved.getId());
+        return saved;
     }
 
     @Transactional(readOnly = true)
     public Long getUserIdByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"))
+                        new BusinessException(HttpStatus.NOT_FOUND, "user.missing"))
                 .getId();
     }
 }

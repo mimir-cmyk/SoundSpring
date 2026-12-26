@@ -1,20 +1,22 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.dto.ConcertRequest;
 import com.soundspring.soundspring.entity.Artist;
 import com.soundspring.soundspring.entity.Concert;
-import com.soundspring.soundspring.exception.ResourceNotFoundException;
 import com.soundspring.soundspring.repository.ArtistRepository;
 import com.soundspring.soundspring.repository.ConcertRepository;
 import com.soundspring.soundspring.service.MusicApiService.ConcertResponse;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ConcertManagementService {
+    private static final Logger log = LoggerFactory.getLogger(ConcertManagementService.class);
 
     private final ConcertRepository concertRepository;
     private final ArtistRepository artistRepository;
@@ -37,14 +39,15 @@ public class ConcertManagementService {
                 request.totalCapacity(),
                 findArtist(request.artistId()));
 
-        return toResponse(concertRepository.save(concert));
+        var saved = concertRepository.save(concert);
+        AuditLog.committed(log, "Concert created id={}", saved.getId());
+        return toResponse(saved);
     }
 
     @Transactional
     public ConcertResponse updateConcert(Long id, ConcertRequest request) {
         Concert concert = concertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Concert not found with id " + id));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
         concert.updateDetails(
                 request.title().trim(),
@@ -55,26 +58,26 @@ public class ConcertManagementService {
                 request.totalCapacity(),
                 findArtist(request.artistId()));
 
-        return toResponse(concertRepository.save(concert));
+        var saved = concertRepository.save(concert);
+        AuditLog.committed(log, "Concert updated id={}", saved.getId());
+        return toResponse(saved);
     }
 
     @Transactional
     public void deleteConcert(Long id) {
         Concert concert = concertRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Concert not found with id " + id));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
         if (!concert.getBookings().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot delete a concert that has bookings");
+            throw new BusinessException(HttpStatus.CONFLICT, "concert.inUse");
         }
         concertRepository.delete(concert);
+        AuditLog.committed(log, "Concert deleted id={}", id);
     }
 
     private Artist findArtist(Long artistId) {
         return artistRepository.findById(artistId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Artist not found with id " + artistId));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "artist.missing"));
     }
 
     private ConcertResponse toResponse(Concert concert) {

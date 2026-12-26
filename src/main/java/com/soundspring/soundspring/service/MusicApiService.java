@@ -1,5 +1,9 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.*;
 import com.soundspring.soundspring.repository.*;
 
@@ -13,6 +17,7 @@ import java.util.List;
 
 @Service
 public class MusicApiService {
+    private static final Logger log = LoggerFactory.getLogger(MusicApiService.class);
 
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
@@ -71,11 +76,9 @@ public class MusicApiService {
     public ArtistResponse getArtist(Long id) {
         Artist artist = artistRepository.findById(id)
                 .orElseThrow(() ->
-                        new org.springframework.web.server
-                                .ResponseStatusException(
-                                org.springframework.http.HttpStatus.NOT_FOUND,
-                                "Artist not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "artist.missing"));
 
+        log.info("Artist read id={}", artist.getId());
         return toArtistResponse(artist);
     }
 
@@ -89,11 +92,9 @@ public class MusicApiService {
     public AlbumResponse getAlbum(Long id) {
         Album album = albumRepository.findById(id)
                 .orElseThrow(() ->
-                        new org.springframework.web.server
-                                .ResponseStatusException(
-                                org.springframework.http.HttpStatus.NOT_FOUND,
-                                "Album not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "album.missing"));
 
+        log.info("Album read id={}", album.getId());
         return toAlbumResponse(album);
     }
 
@@ -107,11 +108,9 @@ public class MusicApiService {
     public ConcertResponse getConcert(Long id) {
         Concert concert = concertRepository.findById(id)
                 .orElseThrow(() ->
-                        new org.springframework.web.server
-                                .ResponseStatusException(
-                                org.springframework.http.HttpStatus.NOT_FOUND,
-                                "Concert not found"));
+                        new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
+        log.info("Concert read id={}", concert.getId());
         return toConcertResponse(concert);
     }
 

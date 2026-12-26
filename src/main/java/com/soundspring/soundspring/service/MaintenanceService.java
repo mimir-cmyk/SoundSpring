@@ -1,5 +1,9 @@
 package com.soundspring.soundspring.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.entity.Album;
 import com.soundspring.soundspring.entity.Concert;
 import com.soundspring.soundspring.repository.AlbumRepository;
@@ -14,6 +18,7 @@ import java.util.List;
 
 @Service
 public class MaintenanceService {
+    private static final Logger log = LoggerFactory.getLogger(MaintenanceService.class);
 
     private final AlbumRepository albumRepository;
     private final ConcertRepository concertRepository;
@@ -45,13 +50,14 @@ public class MaintenanceService {
         // Verify the album exists before saving the image
         Album album = albumRepository.findById(albumId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Album not found."));
+                        new BusinessException(HttpStatus.NOT_FOUND, "album.missing"));
 
         String imagePath = fileStorageService.storeImage(file);
 
         // Save the image URL in PostgreSQL
         album.setCoverImagePath(imagePath);
         albumRepository.save(album);
+        AuditLog.committed(log, "Album cover uploaded albumId={}", albumId);
     }
 
     @Transactional
@@ -60,11 +66,12 @@ public class MaintenanceService {
 
         Concert concert = concertRepository.findById(concertId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Concert not found."));
+                        new BusinessException(HttpStatus.NOT_FOUND, "concert.missing"));
 
         String imagePath = fileStorageService.storeImage(file);
 
         concert.setPosterImagePath(imagePath);
         concertRepository.save(concert);
+        AuditLog.committed(log, "Concert poster uploaded concertId={}", concertId);
     }
 }

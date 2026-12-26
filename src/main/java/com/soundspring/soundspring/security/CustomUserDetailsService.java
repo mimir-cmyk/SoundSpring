@@ -1,6 +1,6 @@
 package com.soundspring.soundspring.security;
 
-import com.soundspring.soundspring.entity.User;
+import org.springframework.security.core.userdetails.User;
 import com.soundspring.soundspring.repository.UserRepository;
 
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,11 +21,11 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByUsername(username)
+        var user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException(
-                        "User not found: " + username));
+                        "User not found"));
 
-        return org.springframework.security.core.userdetails.User
+        return User
                 .withUsername(user.getUsername())
                 .password(user.getPasswordHash())
                 .roles(user.getRole().name())   // USER -> ROLE_USER

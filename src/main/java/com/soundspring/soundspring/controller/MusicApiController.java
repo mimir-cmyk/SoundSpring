@@ -1,5 +1,7 @@
 package com.soundspring.soundspring.controller;
 
+import com.soundspring.soundspring.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.soundspring.soundspring.service.MusicApiService;
 
 import org.springframework.http.MediaType;
@@ -8,8 +10,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.Set;
@@ -88,15 +88,11 @@ public class MusicApiController {
             Set<String> allowedFields) {
 
         if (page < 0 || size < 1 || size > 100) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid pagination parameters");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.pagination");
         }
 
         if (!allowedFields.contains(sortBy)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid sorting field");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "request.sort");
         }
 
         return PageRequest.of(
